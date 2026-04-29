@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Life Tracker">
+<title>Life Hour Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ── Reset & base ─────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0b0b12;
+    --panel:     #13131e;
+    --card:      #1a1a28;
+    --card-h:    #222234;
+    --border:    #2a2a40;
+    --border2:   #3a3a56;
+    --text:      #e0e0f0;
+    --dim:       #6a6a88;
+    --accent:    #9b6dff;
+    --accent2:   #c49aff;
+
+    --work:    #50c87c;
+    --school:  #4fa0f5;
+    --sleep:   #8264dc;
+    --fitness: #ff8c3c;
+    --free:    #ffc840;
+    --cook:    #f05a5a;
+
+    --radius:  12px;
+    --radius-sm: 8px;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+
+  /* ── Setup screen ─────────────────────────────────────────── */
+  #setup-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px;
+    gap: 20px;
+  }
+
+  #setup-screen h1 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    color: var(--accent2);
+    text-align: center;
+  }
+
+  #setup-screen p {
+    color: var(--dim);
+    text-align: center;
+    max-width: 400px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .setup-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .setup-box label {
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .setup-box input {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 10px 14px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .setup-box input:focus { border-color: var(--accent); }
+
+  .setup-hint {
+    font-size: 12px;
+    color: var(--dim);
+    line-height: 1.6;
+  }
+  .setup-hint a { color: var(--accent2); }
+
+  /* ── App shell ────────────────────────────────────────────── */
+  #app { display: none; flex-direction: column; min-height: 100vh; }
+
+  /* ── Header ───────────────────────────────────────────────── */
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent2);
+    white-space: nowrap;
+  }
+
+  .streak-badge {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fitness);
+    white-space: nowrap;
+  }
+
+  .nav-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 18px;
+    width: 34px;
+    height: 34px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+  .nav-btn:hover { background: var(--card-h); }
+
+  #month-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    min-width: 120px;
+    text-align: center;
+  }
+
+  /* ── Legend bar ───────────────────────────────────────────── */
+  .legend {
+    display: flex;
+    gap: 10px;
+    padding: 8px 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-wrap: wrap;
+  }
+  .legend::-webkit-scrollbar { display: none; }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── Day-of-week headers ──────────────────────────────────── */
+  .dow-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    padding: 10px 10px 4px;
+  }
+
+  .dow-cell {
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--dim);
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Calendar grid ────────────────────────────────────────── */
+  #calendar {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    padding: 0 10px 10px;
+    flex: 1;
+  }
+
+  /* ── Day card ─────────────────────────────────────────────── */
+  .day-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 5px 5px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.15s, border-color 0.15s;
+    min-height: 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .day-card:hover { background: var(--card-h); border-color: var(--border2); }
+  .day-card.today { border-color: var(--accent); background: #1a1530; }
+  .day-card.empty-slot { background: transparent; border-color: transparent; cursor: default; pointer-events: none; }
+
+  /* colour stripe top */
+  .stripe {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    display: flex;
+  }
+
+  .day-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--dim);
+    line-height: 1;
+    margin-top: 4px;
+  }
+
+  .day-card.today .day-num { color: var(--accent2); }
+
+  .day-entries { display: flex; flex-direction: column; gap: 1px; flex: 1; }
+
+  .day-entry {
+    font-size: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .day-total {
+    font-size: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--dim);
+    margin-top: 2px;
+    border-top: 1px solid var(--border);
+    padding-top: 2px;
+  }
+
+  /* donut ring */
+  .ring-wrap {
+    position: absolute;
+    top: 5px; right: 4px;
+    width: 20px; height: 20px;
+  }
+
+  .ring-wrap svg { width: 20px; height: 20px; }
+
+  /* ── Summary bar ──────────────────────────────────────────── */
+  #summary {
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  #summary::-webkit-scrollbar { display: none; }
+
+  .sum-item {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .sum-sep { color: var(--border2); font-size: 14px; }
+
+  /* ── Sync status ──────────────────────────────────────────── */
+  #sync-status {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--dim);
+    padding: 4px 16px;
+    background: var(--panel);
+    text-align: right;
+  }
+
+  /* ── Modal overlay ────────────────────────────────────────── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius) var(--radius) 0 0;
+    width: 100%;
+    max-width: 520px;
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 20px 20px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    animation: slideUp 0.22s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(40px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent2);
+  }
+
+  .modal-close {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    width: 30px; height: 30px;
+    cursor: pointer;
+    color: var(--dim);
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+  .modal-close:hover { background: var(--card-h); color: var(--text); }
+
+  .hint-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--dim);
+    line-height: 1.8;
+  }
+
+  /* Category rows */
+  .cat-row {
+    display: grid;
+    grid-template-columns: 110px 1fr auto;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cat-label {
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .cat-input {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 9px 12px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .cat-input:focus { border-color: var(--accent); }
+
+  .cat-result {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    min-width: 52px;
+    text-align: right;
+  }
+
+  .cat-result.ok  { color: #50c87c; }
+  .cat-result.err { color: var(--cook); }
+
+  .note-area {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 10px 12px;
+    width: 100%;
+    resize: none;
+    outline: none;
+    transition: border-color 0.2s;
+    min-height: 60px;
+  }
+  .note-area:focus { border-color: var(--accent); }
+
+  .btn-row { display: flex; gap: 10px; justify-content: flex-end; }
+
+  .btn {
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 22px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn-save  { background: var(--accent); color: #fff; }
+  .btn-clear { background: var(--card); color: var(--dim); border: 1px solid var(--border); }
+
+  /* ── Buttons shared ───────────────────────────────────────── */
+  .primary-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 12px 28px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    width: 100%;
+  }
+  .primary-btn:hover { opacity: 0.85; }
+
+  /* ── Responsive ───────────────────────────────────────────── */
+  @media (max-width: 500px) {
+    .day-card { min-height: 64px; padding: 4px 3px 4px; }
+    .day-num  { font-size: 10px; }
+    .day-entry { font-size: 8px; }
+    .day-total { font-size: 8px; }
+    .ring-wrap { width: 16px; height: 16px; top: 4px; right: 3px; }
+    .ring-wrap svg { width: 16px; height: 16px; }
+    .cat-row { grid-template-columns: 90px 1fr auto; }
+  }
+
+  /* ── Loading spinner ──────────────────────────────────────── */
+  #loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    color: var(--dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ SETUP SCREEN ══════════════════════════════════════════════ -->
+<div id="setup-screen">
+  <div class="logo" style="font-size:20px">◆ Life Hour Tracker</div>
+  <p>To sync between your iPhone and Mac, you need a free Supabase account. Follow the steps below — takes about 3 minutes.</p>
+
+  <div class="setup-box">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--accent2);font-weight:700">
+      Setup (one time only)
+    </div>
+
+    <div class="setup-hint">
+      <b style="color:var(--text)">Step 1:</b> Go to
+      <a href="https://supabase.com" target="_blank">supabase.com</a>
+      → Sign up free → Create a new project (name it anything).<br><br>
+
+      <b style="color:var(--text)">Step 2:</b> In your project, go to
+      <b style="color:var(--text)">SQL Editor</b> and run this:
+    </div>
+
+    <pre style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent2);overflow-x:auto;white-space:pre-wrap">CREATE TABLE IF NOT EXISTS days (
+  date TEXT PRIMARY KEY,
+  data JSONB NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);</pre>
+
+    <div class="setup-hint">
+      <b style="color:var(--text)">Step 3:</b> Go to
+      <b style="color:var(--text)">Project Settings → API</b>
+      and paste your URL and anon key below.
+    </div>
+
+    <div>
+      <label>Supabase Project URL</label>
+      <input type="text" id="sb-url" placeholder="https://xxxxxxxxxxxx.supabase.co" autocomplete="off" spellcheck="false">
+    </div>
+
+    <div>
+      <label>Supabase Anon Key</label>
+      <input type="text" id="sb-key" placeholder="eyJhbGci..." autocomplete="off" spellcheck="false">
+    </div>
+
+    <button class="primary-btn" onclick="saveSetup()">Connect & Open App</button>
+
+    <div class="setup-hint" style="text-align:center">
+      Your credentials are saved only in your browser — never sent anywhere except Supabase.
+    </div>
+  </div>
+</div>
+
+<!-- ══ MAIN APP ══════════════════════════════════════════════════ -->
+<div id="app">
+  <header>
+    <div style="display:flex;align-items:center;gap:10px;min-width:0">
+      <div class="logo">◆ Life Tracker</div>
+      <div class="streak-badge" id="streak-badge"></div>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="prevMonth()">‹</button>
+      <div id="month-label"></div>
+      <button class="nav-btn" onclick="nextMonth()">›</button>
+    </div>
+  </header>
+
+  <!-- Legend -->
+  <div class="legend" id="legend"></div>
+
+  <!-- Day headers -->
+  <div class="dow-row">
+    <div class="dow-cell">MON</div>
+    <div class="dow-cell">TUE</div>
+    <div class="dow-cell">WED</div>
+    <div class="dow-cell">THU</div>
+    <div class="dow-cell">FRI</div>
+    <div class="dow-cell">SAT</div>
+    <div class="dow-cell">SUN</div>
+  </div>
+
+  <!-- Calendar -->
+  <div id="calendar"></div>
+
+  <!-- Summary -->
+  <div id="summary"></div>
+
+  <!-- Sync status -->
+  <div id="sync-status">⟳ ready</div>
+</div>
+
+<!-- ══ DAY MODAL ═════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title"></div>
+      <button class="modal-close" onclick="closeModalDirect()">×</button>
+    </div>
+
+    <div class="hint-box">
+      Write start–end time &nbsp;→&nbsp; <b style="color:var(--text)">14:30-22:30</b> &nbsp;or&nbsp; <b style="color:var(--text)">14.30-22.30</b><br>
+      Overnight works too &nbsp;→&nbsp; <b style="color:var(--text)">22:00-06:00</b> = 8h &nbsp;·&nbsp; Leave blank to skip
+    </div>
+
+    <div id="cat-fields" style="display:flex;flex-direction:column;gap:10px"></div>
+
+    <div>
+      <div style="font-size:12px;color:var(--dim);margin-bottom:6px;font-family:'JetBrains Mono',monospace">📝 NOTE</div>
+      <textarea class="note-area" id="modal-note" rows="2" placeholder="Optional note for this day…"></textarea>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-clear" onclick="clearDay()">Clear day</button>
+      <button class="btn btn-save"  onclick="saveDay()">Save ✓</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Config ────────────────────────────────────────────────────────
+const CATS = [
+  { key:'work',    name:'Work',      icon:'💼', col:'#50c87c' },
+  { key:'school',  name:'School',    icon:'🎓', col:'#4fa0f5' },
+  { key:'sleep',   name:'Sleep',     icon:'😴', col:'#8264dc' },
+  { key:'fitness', name:'Fitness',   icon:'💪', col:'#ff8c3c' },
+  { key:'free',    name:'Free Time', icon:'🎮', col:'#ffc840' },
+  { key:'cook',    name:'Cook',      icon:'🍳', col:'#f05a5a' },
+];
+
+// ── State ─────────────────────────────────────────────────────────
+let SB_URL = '', SB_KEY = '';
+let currentYear, currentMonth;
+let dayData = {};        // { 'YYYY-MM-DD': { work:'14:30-22:30', ... , note:'' } }
+let openDate = null;
+
+// ── Supabase helpers ──────────────────────────────────────────────
+async function sbFetch(path, method='GET', body=null) {
+  const opts = {
+    method,
+    headers: {
+      'apikey': SB_KEY,
+      'Authorization': 'Bearer ' + SB_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': method === 'POST' ? 'resolution=merge-duplicates' : ''
+    }
+  };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(SB_URL + '/rest/v1' + path, opts);
+  if (!r.ok) throw new Error(await r.text());
+  if (r.status === 204) return null;
+  return r.json();
+}
+
+async function loadMonth(year, month) {
+  setSyncStatus('⟳ loading…');
+  try {
+    const from = `${year}-${String(month).padStart(2,'0')}-01`;
+    const to   = `${year}-${String(month).padStart(2,'0')}-31`;
+    const rows = await sbFetch(`/days?date=gte.${from}&date=lte.${to}&select=date,data`);
+    rows.forEach(r => { dayData[r.date] = r.data; });
+    setSyncStatus('✓ synced');
+  } catch(e) {
+    setSyncStatus('✗ offline — working locally');
+    console.warn('Load error:', e);
+  }
+}
+
+async function saveToCloud(date, data) {
+  setSyncStatus('⟳ saving…');
+  try {
+    await sbFetch('/days', 'POST', [{ date, data, updated_at: new Date().toISOString() }]);
+    setSyncStatus('✓ saved & synced');
+  } catch(e) {
+    setSyncStatus('✗ save failed — check connection');
+    console.warn('Save error:', e);
+  }
+}
+
+async function deleteFromCloud(date) {
+  setSyncStatus('⟳ deleting…');
+  try {
+    await sbFetch(`/days?date=eq.${date}`, 'DELETE');
+    setSyncStatus('✓ cleared');
+  } catch(e) { setSyncStatus('✗ error'); }
+}
+
+function setSyncStatus(msg) {
+  document.getElementById('sync-status').textContent = msg;
+}
+
+// ── Setup ─────────────────────────────────────────────────────────
+function saveSetup() {
+  const url = document.getElementById('sb-url').value.trim().replace(/\/$/, '');
+  const key = document.getElementById('sb-key').value.trim();
+  if (!url || !key) { alert('Please fill in both fields.'); return; }
+  localStorage.setItem('sb_url', url);
+  localStorage.setItem('sb_key', key);
+  SB_URL = url; SB_KEY = key;
+  startApp();
+}
+
+function checkSetup() {
+  SB_URL = localStorage.getItem('sb_url') || '';
+  SB_KEY = localStorage.getItem('sb_key') || '';
+  if (SB_URL && SB_KEY) {
+    startApp();
+  } else {
+    document.getElementById('setup-screen').style.display = 'flex';
+  }
+}
+
+async function startApp() {
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('app').style.flexDirection = 'column';
+
+  const now = new Date();
+  currentYear  = now.getFullYear();
+  currentMonth = now.getMonth() + 1;
+
+  buildLegend();
+  await loadMonth(currentYear, currentMonth);
+  renderCalendar();
+}
+
+// ── Legend ────────────────────────────────────────────────────────
+function buildLegend() {
+  const el = document.getElementById('legend');
+  el.innerHTML = CATS.map(c =>
+    `<div class="legend-item">
+       <div class="legend-dot" style="background:${c.col}"></div>
+       <span style="color:${c.col}">${c.icon} ${c.name}</span>
+     </div>`
+  ).join('');
+}
+
+// ── Calendar render ───────────────────────────────────────────────
+function renderCalendar() {
+  const label = new Date(currentYear, currentMonth-1, 1)
+    .toLocaleDateString('en-US', { month:'long', year:'numeric' });
+  document.getElementById('month-label').textContent = label;
+
+  const cal  = document.getElementById('calendar');
+  cal.innerHTML = '';
+
+  const firstDow = new Date(currentYear, currentMonth-1, 1).getDay(); // 0=Sun
+  const startCol  = (firstDow + 6) % 7; // Mon=0
+  const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+  const today = todayStr();
+
+  for (let i = 0; i < startCol; i++) {
+    const s = document.createElement('div');
+    s.className = 'day-card empty-slot';
+    cal.appendChild(s);
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${currentYear}-${String(currentMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    cal.appendChild(buildCard(dateStr, d, dateStr === today));
+  }
+
+  updateSummary();
+  updateStreak();
+}
+
+function buildCard(dateStr, dayNum, isToday) {
+  const dd     = dayData[dateStr] || {};
+  const hours  = computeHours(dd);
+  const total  = hours.reduce((a,b)=>a+b, 0);
+
+  const card = document.createElement('div');
+  card.className = 'day-card' + (isToday ? ' today' : '');
+  card.onclick = () => openDay(dateStr);
+
+  // Stripe
+  if (total > 0) {
+    const stripe = document.createElement('div');
+    stripe.className = 'stripe';
+    hours.forEach((h, i) => {
+      if (h > 0) {
+        const seg = document.createElement('div');
+        seg.style.cssText = `flex:${h};background:${CATS[i].col}`;
+        stripe.appendChild(seg);
+      }
+    });
+    card.appendChild(stripe);
+  }
+
+  // Donut ring
+  if (total > 0) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ring-wrap';
+    wrap.innerHTML = buildRingSVG(hours);
+    card.appendChild(wrap);
+  }
+
+  // Day number
+  const num = document.createElement('div');
+  num.className = 'day-num';
+  num.textContent = dayNum;
+  card.appendChild(num);
+
+  // Entries
+  const entries = document.createElement('div');
+  entries.className = 'day-entries';
+  hours.forEach((h, i) => {
+    if (h > 0) {
+      const range = (dd[CATS[i].key] || '').trim();
+      const lbl = document.createElement('div');
+      lbl.className = 'day-entry';
+      lbl.style.color = CATS[i].col;
+      lbl.textContent = `${CATS[i].icon} ${range || fmtH(h)+'h'}`;
+      entries.appendChild(lbl);
+
+      const sub = document.createElement('div');
+      sub.className = 'day-entry';
+      sub.style.color = dimCol(CATS[i].col);
+      sub.textContent = `  = ${fmtH(h)}h`;
+      entries.appendChild(sub);
+    }
+  });
+  card.appendChild(entries);
+
+  // Total
+  if (total > 0) {
+    const tot = document.createElement('div');
+    tot.className = 'day-total';
+    tot.textContent = `total ${fmtH(total)}h`;
+    card.appendChild(tot);
+  }
+
+  return card;
+}
+
+function buildRingSVG(hours) {
+  const r = 7, cx = 10, cy = 10, stroke = 2.5;
+  const circ = 2 * Math.PI * r;
+  const total24 = 24;
+  let offset = circ * 0.25; // start at top (-90deg)
+  let paths = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#2a2a40" stroke-width="${stroke}"/>`;
+
+  hours.forEach((h, i) => {
+    if (h <= 0) return;
+    const frac = Math.min(h / total24, 1);
+    const dash = frac * circ;
+    paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
+      stroke="${CATS[i].col}" stroke-width="${stroke}"
+      stroke-dasharray="${dash} ${circ - dash}"
+      stroke-dashoffset="${-offset + circ * 0.25}"
+      stroke-linecap="butt"
+      transform="rotate(-90 ${cx} ${cy})"/>`;
+    offset += dash;
+  });
+  return `<svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">${paths}</svg>`;
+}
+
+// ── Summary bar ───────────────────────────────────────────────────
+function updateSummary() {
+  const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+  const totals = new Array(6).fill(0);
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${currentYear}-${String(currentMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dd = dayData[dateStr] || {};
+    computeHours(dd).forEach((h, i) => { totals[i] += h; });
+  }
+
+  const label = new Date(currentYear, currentMonth-1, 1)
+    .toLocaleDateString('en-US', { month:'short', year:'numeric' });
+
+  const el = document.getElementById('summary');
+  el.innerHTML = `<div class="sum-item" style="color:var(--dim)">${label}:</div>` +
+    CATS.map((c, i) =>
+      `<div class="sum-sep">│</div>
+       <div class="sum-item" style="color:${c.col}">${c.icon} ${c.name} <span style="opacity:.7">${fmtH(totals[i])}h</span></div>`
+    ).join('');
+}
+
+// ── Streak ────────────────────────────────────────────────────────
+function updateStreak() {
+  let streak = 0;
+  let d = new Date();
+  for (let i = 0; i < 365; i++) {
+    const s = dateStr(d);
+    const dd = dayData[s] || {};
+    const h = computeHours(dd);
+    if (h[3] > 0) { streak++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  const el = document.getElementById('streak-badge');
+  el.textContent = streak > 0 ? `🔥 ${streak}-day streak` : '';
+}
+
+// ── Navigation ────────────────────────────────────────────────────
+async function prevMonth() {
+  currentMonth--;
+  if (currentMonth < 1) { currentMonth = 12; currentYear--; }
+  await loadMonth(currentYear, currentMonth);
+  renderCalendar();
+}
+
+async function nextMonth() {
+  currentMonth++;
+  if (currentMonth > 12) { currentMonth = 1; currentYear++; }
+  await loadMonth(currentYear, currentMonth);
+  renderCalendar();
+}
+
+// ── Modal ─────────────────────────────────────────────────────────
+function openDay(dateStr) {
+  openDate = dateStr;
+  const dd = dayData[dateStr] || {};
+  const d  = new Date(dateStr + 'T12:00:00');
+  const title = d.toLocaleDateString('en-US', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-note').value = dd.note || '';
+
+  const fields = document.getElementById('cat-fields');
+  fields.innerHTML = '';
+
+  CATS.forEach((c, i) => {
+    const val = dd[c.key] || '';
+    const row = document.createElement('div');
+    row.className = 'cat-row';
+    row.innerHTML = `
+      <div class="cat-label" style="color:${c.col}">${c.icon} ${c.name}</div>
+      <input class="cat-input" id="inp-${c.key}" value="${val}"
+             placeholder="e.g. 14:30-22:30" autocomplete="off" spellcheck="false">
+      <div class="cat-result" id="res-${c.key}">${val ? calcResult(val) : ''}</div>`;
+    fields.appendChild(row);
+
+    // live update
+    setTimeout(() => {
+      const inp = document.getElementById('inp-'+c.key);
+      if (inp) inp.addEventListener('input', () => {
+        const v = inp.value.trim();
+        document.getElementById('res-'+c.key).innerHTML = v ? calcResult(v) : '';
+      });
+    }, 0);
+  });
+
+  document.getElementById('modal').classList.add('open');
+}
+
+function calcResult(raw) {
+  const h = parseRange(raw);
+  if (h < 0) return `<span class="cat-result err">✗</span>`;
+  return `<span class="cat-result ok">=${fmtH(h)}h</span>`;
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal')) closeModalDirect();
+}
+
+function closeModalDirect() {
+  document.getElementById('modal').classList.remove('open');
+  openDate = null;
+}
+
+async function saveDay() {
+  if (!openDate) return;
+  const obj = {};
+  let valid = true;
+
+  CATS.forEach(c => {
+    const v = document.getElementById('inp-'+c.key).value.trim();
+    obj[c.key] = v;
+    if (v && parseRange(v) < 0) {
+      alert(`Invalid time range for ${c.name}: "${v}"\nUse format like 14:30-22:30`);
+      valid = false;
+    }
+  });
+  if (!valid) return;
+
+  obj.note = document.getElementById('modal-note').value.trim();
+
+  const hours = computeHours(obj);
+  const hasData = hours.some(h => h > 0) || obj.note;
+
+  if (hasData) {
+    dayData[openDate] = obj;
+    await saveToCloud(openDate, obj);
+  } else {
+    delete dayData[openDate];
+    await deleteFromCloud(openDate);
+  }
+
+  closeModalDirect();
+  renderCalendar();
+}
+
+async function clearDay() {
+  if (!openDate) return;
+  delete dayData[openDate];
+  await deleteFromCloud(openDate);
+  closeModalDirect();
+  renderCalendar();
+}
+
+// ── Parse time range ──────────────────────────────────────────────
+function parseRange(input) {
+  if (!input || !input.trim()) return 0;
+  const s = input.trim();
+  const dash = s.lastIndexOf('-');
+  if (dash <= 0) return -1;
+  const start = parseTime(s.slice(0, dash).trim());
+  const end   = parseTime(s.slice(dash+1).trim());
+  if (start < 0 || end < 0) return -1;
+  let h = end - start;
+  if (h < 0) h += 24;
+  return Math.round(h * 100) / 100;
+}
+
+function parseTime(t) {
+  t = t.trim();
+  if (!t) return -1;
+  try {
+    if (t.includes(':')) {
+      const [hh, mm] = t.split(':').map(Number);
+      if (isNaN(hh)||isNaN(mm)||hh<0||hh>24||mm<0||mm>59) return -1;
+      return hh + mm/60;
+    } else if (t.includes('.')) {
+      const [hh, mm] = t.split('.').map(Number);
+      if (isNaN(hh)||isNaN(mm)||hh<0||hh>24||mm<0||mm>59) return -1;
+      return hh + mm/60;
+    } else {
+      const hh = Number(t);
+      if (isNaN(hh)||hh<0||hh>24) return -1;
+      return hh;
+    }
+  } catch { return -1; }
+}
+
+function computeHours(dd) {
+  return CATS.map(c => {
+    const v = dd[c.key];
+    if (!v || !v.trim()) return 0;
+    const h = parseRange(v);
+    return h > 0 ? h : 0;
+  });
+}
+
+// ── Utilities ─────────────────────────────────────────────────────
+function fmtH(v) {
+  if (v === 0) return '0';
+  return v === Math.floor(v) ? String(v) : v.toFixed(1);
+}
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function dateStr(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function dimCol(hex) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgb(${Math.round(r/2)},${Math.round(g/2)},${Math.round(b/2)})`;
+}
+
+// ── Boot ──────────────────────────────────────────────────────────
+checkSetup();
+</script>
+</body>
+</html>
